@@ -16,3 +16,11 @@ test('single sentence does not require an AI choice',()=>{const r=analyze('Keep 
 test('non-Latin text is retained without claiming language understanding',()=>{const t='هذا نص عربي. لا تحذف السياق.';const r=analyze(t);assert.equal(r.text,t);assert.ok(t.includes(r.paragraphs[0].pick.text));});
 
 test('paragraph cap merges overflow without losing source content',()=>{const t=Array.from({length:100},(_,i)=>'Unique passage '+i+'.').join('\n\n');const r=analyze(t);assert.equal(r.paragraphs.length,80);assert.ok(r.paragraphs.at(-1).text.includes('Unique passage 99.'));});
+
+test('a paragraph about a constructor still selects the requested caveat', () => {
+  const caveat = 'However, you must keep the original value.';
+  const text = 'The constructor accepts one optional argument. ' + caveat;
+  const [paragraph] = analyze(text, 'caveat').paragraphs;
+  assert.ok(paragraph.sentences.every(sentence => Number.isFinite(sentence.score)));
+  assert.equal(paragraph.pick.text, caveat);
+});

@@ -34,7 +34,8 @@
     const text=String(input||'').replace(/\r\n?/g,'\n').slice(0,LIMIT).trim();
     const chunks=text.split(/\n\s*\n|\n(?=\s*(?:[-*•]|\d+[.)])\s)/).map(s=>s.trim()).filter(Boolean);
     if(chunks.length>80)chunks.splice(79,chunks.length-79,chunks.slice(79).join('\n\n'));
-    const frequency={}; for(const w of tokens(text))frequency[w]=(frequency[w]||0)+1;
+    const frequency = Object.create(null);
+    for (const word of tokens(text)) frequency[word] = (frequency[word] || 0) + 1;
     const topicTokens=tokens(String(topic||'').slice(0,180));
     const paragraphs=chunks.map((text,i)=>{const sentences=splitSentences(text).map(s=>describe(s,goal,topicTokens,frequency));const pick=[...sentences].sort((a,b)=>b.score-a.score)[0];return{id:'p'+i,text,sentences,pick};});
     return {paragraphs,wordCount:words(text).length,focusWords:paragraphs.reduce((n,p)=>n+words(p.pick?.text||'').length,0),text,goal,topic};
