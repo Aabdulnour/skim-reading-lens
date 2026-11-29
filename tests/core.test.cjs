@@ -24,3 +24,13 @@ test('a paragraph about a constructor still selects the requested caveat', () =>
   assert.ok(paragraph.sentences.every(sentence => Number.isFinite(sentence.score)));
   assert.equal(paragraph.pick.text, caveat);
 });
+
+test('caveat selection preserves straight and curly apostrophes in contractions', () => {
+  for (const contraction of ["can't", "can’t"]) {
+    const warning = `You ${contraction} recover a deleted document.`;
+    const text = 'This guide describes the tools available for editing documents. ' + warning;
+    const [paragraph] = analyze(text, 'caveat').paragraphs;
+    assert.equal(paragraph.pick.text, warning);
+    assert.equal(text.slice(paragraph.pick.start, paragraph.pick.end), warning);
+  }
+});

@@ -65,6 +65,19 @@ async function testOverlay(){
   let removed=false;
   const stopped=await vm.runInNewContext(source,{__skimPointerOverlay:{destroy(){removed=true;}}});
   assert.equal(stopped.active,false);assert.equal(removed,true);
+  for (const contraction of ["can't", "can’t"]) {
+    const lens = overlayFixture();
+    const warning = `You ${contraction} recover a deleted document.`;
+    lens.paragraph.nodes[0].nodeValue = 'This guide describes the tools available for editing documents. ';
+    lens.paragraph.nodes[1].nodeValue = warning;
+    lens.paragraph.nodes[2].nodeValue = '';
+    await lens.run();
+    await lens.move();
+    const goal = lens.shadow().querySelector('select');
+    goal.value = 'caveat';
+    await goal.emit('change');
+    assert.equal(lens.picked(), warning);
+  }
   const a=overlayFixture();
   assert.equal((await a.run()).active,true);
   const nodesBefore=[...a.paragraph.nodes];
