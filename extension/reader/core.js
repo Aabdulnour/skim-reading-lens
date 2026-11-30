@@ -8,7 +8,12 @@
   function splitSentences(text) {
     let pieces;
     if(typeof Intl !== 'undefined' && Intl.Segmenter) pieces = Array.from(new Intl.Segmenter('en',{granularity:'sentence'}).segment(text),x=>({text:x.segment,start:x.index}));
-    else { pieces=[]; const re=/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g; let m; while((m=re.exec(text)))pieces.push({text:m[0],start:m.index}); }
+    else {
+      // A period inside a price or domain is part of the original sentence.
+      pieces = Array.from(text.matchAll(/\S[\s\S]*?(?:(?<=[.!?])(?=\s)|$)/g), match => ({
+        text: match[0], start: match.index
+      }));
+    }
     return pieces.map((p,i)=>{const left=p.text.length-p.text.trimStart().length; const clean=p.text.trim();return {id:'s'+i,text:clean,start:p.start+left,end:p.start+left+clean.length,index:i};}).filter(p=>p.text);
   }
   function describe(sentence,goal,topicTokens,frequency) {

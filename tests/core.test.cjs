@@ -34,3 +34,18 @@ test('caveat selection preserves straight and curly apostrophes in contractions'
     assert.equal(text.slice(paragraph.pick.start, paragraph.pick.end), warning);
   }
 });
+
+test('fallback segmentation keeps decimal prices, domains and source offsets', t => {
+  const original = Intl.Segmenter;
+  t.after(() => { Intl.Segmenter = original; });
+  Intl.Segmenter = undefined;
+  const sentences = [
+    'Access costs $15.50 per month.',
+    'Visit example.com for the full offer.',
+    'Terms apply'
+  ];
+  const text = sentences.join('  ');
+  const parts = splitSentences(text);
+  assert.deepEqual(parts.map(part => part.text), sentences);
+  for (const part of parts) assert.equal(text.slice(part.start, part.end), part.text);
+});

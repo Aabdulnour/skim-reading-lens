@@ -78,6 +78,19 @@ async function testOverlay(){
     await goal.emit('change');
     assert.equal(lens.picked(), warning);
   }
+  const fallback = overlayFixture();
+  fallback.context.Intl = {};
+  const price = 'Access costs $15.50 per month at example.com.';
+  fallback.paragraph.nodes[0].nodeValue = price;
+  fallback.paragraph.nodes[1].nodeValue = ' Read the full offer before signing up.';
+  fallback.paragraph.nodes[2].nodeValue = '';
+  await fallback.run();
+  await fallback.move();
+  const detailGoal = fallback.shadow().querySelector('select');
+  detailGoal.value = 'evidence';
+  await detailGoal.emit('change');
+  assert.equal(fallback.picked(), price);
+
   const a=overlayFixture();
   assert.equal((await a.run()).active,true);
   const nodesBefore=[...a.paragraph.nodes];

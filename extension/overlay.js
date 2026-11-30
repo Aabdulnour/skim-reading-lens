@@ -107,7 +107,7 @@
       }
       const segments = typeof Intl.Segmenter === 'function'
         ? [...new Intl.Segmenter(undefined, {granularity: 'sentence'}).segment(text)].map(item => ({text: item.segment, start: item.index}))
-        : [...text.matchAll(/[^.!?]+(?:[.!?]+|$)/g)].map(item => ({text: item[0], start: item.index}));
+        : [...text.matchAll(/\S[\s\S]*?(?:(?<=[.!?])(?=\s)|$)/g)].map(item => ({text: item[0], start: item.index}));
       const choices = segments.map((item, index) => {
         const trimStart = item.text.length - item.text.trimStart().length, content = item.text.trim();
         const ranges = rangesFor(nodes, item.start + trimStart, item.start + trimStart + content.length);
