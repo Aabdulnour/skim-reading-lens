@@ -50,22 +50,31 @@
   }
   if (!text) {
     const answers = [...document.querySelectorAll('[data-message-author-role="assistant"]')].filter(readable);
-    const root = answers.at(-1) || [...document.querySelectorAll('article,main,[role="main"]')].find(readable);
-    if (root) {
-      text = textOf(root);
-      kind = answers.length ? 'latest assistant response' : 'article';
-    } else {
-      const parts = [];
-      let length = 0;
-      for (const paragraph of document.querySelectorAll('p,blockquote')) {
-        if (length >= LIMIT || budget <= 0) break;
-        if (!readable(paragraph) || paragraph.closest('nav,header,footer,aside')) continue;
-        if (paragraph.tagName === 'P' && paragraph.closest('blockquote')) continue;
-        const part = textOf(paragraph);
-        parts.push(part);
-        length += part.length + 2;
+    if (answers.length) {
+      // A new reply can have a visible container before its first words arrive.
+      for (let i = answers.length - 1; i >= 0 && budget > 0; i--) {
+        text = textOf(answers[i]);
+        if (text) break;
       }
-      text = parts.join('\n\n').slice(0, LIMIT);
+      kind = 'latest assistant response';
+    } else {
+      const article = [...document.querySelectorAll('article,main,[role="main"]')].find(readable);
+      if (article) {
+        text = textOf(article);
+        kind = 'article';
+      } else {
+        const parts = [];
+        let length = 0;
+        for (const paragraph of document.querySelectorAll('p,blockquote')) {
+          if (length >= LIMIT || budget <= 0) break;
+          if (!readable(paragraph) || paragraph.closest('nav,header,footer,aside')) continue;
+          if (paragraph.tagName === 'P' && paragraph.closest('blockquote')) continue;
+          const part = textOf(paragraph);
+          parts.push(part);
+          length += part.length + 2;
+        }
+        text = parts.join('\n\n').slice(0, LIMIT);
+      }
     }
   }
   return {text, title: (document.title || 'This page').slice(0, 180), kind};

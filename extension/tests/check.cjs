@@ -36,7 +36,7 @@ function popup(options={}) {
   return {...fixture,elements,ready:()=>new Promise(resolve=>setImmediate(resolve))};
 }
 // Exercise the extractor's rendered-text traversal, including inline whitespace.
-function extractFixture({selected = false, latest = false, editable = false, long = false} = {}) {
+function extractFixture({selected = false, latest = false, emptyReply = false, editable = false, long = false} = {}) {
   class Element {
     constructor(tag, parent = null, excluded = false){this.tagName = tag;this.parentElement = parent;this.excluded = excluded;this.nodes = [];this.nodeType = 1;}
     closest(selector){
@@ -53,6 +53,12 @@ function extractFixture({selected = false, latest = false, editable = false, lon
   paragraph.nodes = [left,space,text('SECRET',hidden),right,text('PASSWORD',field)];
   article.nodes = paragraph.nodes;
   const assistant = new Element('DIV'); assistant.nodes=[text('Latest assistant answer.',assistant)];
+  const replies = latest ? [assistant] : [];
+  if (emptyReply) {
+    const placeholder = new Element('DIV');
+    placeholder.nodes = [text(' ', placeholder), text('hidden status', new Element('SPAN', placeholder, true))];
+    replies.push(placeholder);
+  }
   if(editable) first.excluded=true;
   const range = {commonAncestorContainer:left, startContainer:left, endContainer:left, startOffset:0,endOffset:4,intersectsNode(node){return node===left;}};
   // The root for a single text-node selection is its parent.
@@ -61,7 +67,7 @@ function extractFixture({selected = false, latest = false, editable = false, lon
     Element, Node:{ELEMENT_NODE:1},NodeFilter:{SHOW_TEXT:4},
     getComputedStyle(){return {display:'block',visibility:'visible',opacity:'1'};},
     window:{getSelection(){return selected ? {isCollapsed:false,rangeCount:1,anchorNode:left,focusNode:left,getRangeAt(){return range;}} : {isCollapsed:true};}},
-    document:{title:'Test article',createTreeWalker(root){let i=0;return {nextNode(){return root.nodes[i++] || null;}};},querySelectorAll(selector){if(selector.includes('data-message')) return latest?[assistant]:[];if(selector.includes('article'))return [article];return [paragraph];}}
+    document:{title:'Test article',createTreeWalker(root){let i=0;return {nextNode(){return root.nodes[i++] || null;}};},querySelectorAll(selector){if(selector.includes('data-message')) return replies;if(selector.includes('article'))return [article];return [paragraph];}}
   });
   return result;
 }
@@ -71,6 +77,10 @@ function extractFixture({selected = false, latest = false, editable = false, lon
   assert.equal(original.text,'Keep the space.');assert.equal(original.kind,'article');
   assert.equal(extractFixture({selected:true}).text,'Keep');
   assert.equal(extractFixture({latest:true}).text,'Latest assistant answer.');
+  const pending = extractFixture({latest:true, emptyReply:true});
+  assert.equal(pending.text, 'Latest assistant answer.');
+  assert.equal(pending.kind, 'latest assistant response');
+  assert.equal(extractFixture({selected:true, latest:true, emptyReply:true}).text, 'Keep');
   assert.match(extractFixture({selected:true,editable:true}).error,/editable/);
   assert.equal(extractFixture({long:true}).text.length,24000);
   console.log('PASS extraction: inline whitespace, hidden/input exclusion, selection, assistant precedence, editable rejection, size cap');
