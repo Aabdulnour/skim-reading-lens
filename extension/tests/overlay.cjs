@@ -16,6 +16,12 @@ function overlayFixture({extension = false, preferences = {}, sites = ['https://
   }
   class Element {
     constructor(tag='div', parent=null, blocked=false){this.tagName=tag.toUpperCase();this.parentElement=parent;this.blocked=blocked;this.isConnected=true;this.children=[];this.dataset={};this.style={cssText:''};this.attributes={};this.textContent='';this.value='';this.classList={state:{},toggle:(name,value)=>{this.classList.state[name]=value;}};events(this);}
+    matches(selector) {
+      const selectors = selector.split(',');
+      return selectors.includes(this.tagName.toLowerCase()) ||
+        selectors.includes('[role="' + this.attributes.role + '"]') ||
+        (this.blocked && selector.includes('contenteditable'));
+    }
     closest(selector) {
       if (selector.includes('contenteditable') || selector.includes('input')) {for(let el=this;el;el=el.parentElement)if(el.blocked || ['INPUT','TEXTAREA','SELECT'].includes(el.tagName))return el;return null;}
       const tags=selector.split(',').map(s=>s.toUpperCase());for(let el=this;el;el=el.parentElement)if(tags.includes(el.tagName))return el;return null;
@@ -116,6 +122,15 @@ async function testOverlay(){
   a.context.__skimAutoLaunch=true;assert.equal((await a.run()).active,true);assert.ok(a.context.__skimPointerOverlay);
   const input=new a.Element('input');await a.document.emit('keydown',{key:'Escape',defaultPrevented:false,composedPath(){return [input];}});
   assert.ok(a.context.__skimPointerOverlay,'Escape inside typing fields is not intercepted');
+  for (const role of [null, 'dialog', 'alertdialog']) {
+    const dialog = new a.Element(role ? 'div' : 'dialog');
+    if (role) dialog.setAttribute('role', role);
+    const dialogButton = new a.Element('button', dialog);
+    await a.document.emit('keydown', {
+      key: 'Escape', defaultPrevented: false, composedPath: () => [dialogButton, dialog]
+    });
+    assert.ok(a.context.__skimPointerOverlay, 'Escape in a page dialog leaves the lens active');
+  }
   await a.document.emit('keydown',{key:'Escape',defaultPrevented:false,composedPath(){return [a.paragraph];}});
   assert.equal(a.context.__skimPointerOverlay,undefined);assert.equal(a.picked(),'');assert.equal(a.shadow(),undefined);
   console.log('PASS dock: exact source ranges, four-goal selection, streamed text refresh, pause/minimize, automatic idempotence, typing-safe Escape and cleanup');

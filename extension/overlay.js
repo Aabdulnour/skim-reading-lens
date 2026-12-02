@@ -152,8 +152,11 @@
     function blur() { lastPointer = null; clearTimeout(scrollTimer); reset(); }
     function leave(event) { if (event.relatedTarget === null) blur(); }
     function key(event) {
-      const element = event.composedPath()[0];
-      if (event.key === 'Escape' && !event.defaultPrevented && !(element instanceof Element && element.closest(editable))) destroy();
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const reserved = event.composedPath().some(element =>
+        element instanceof Element && element.matches(editable + ',dialog,[role="dialog"],[role="alertdialog"]')
+      );
+      if (!reserved) destroy();
     }
     function save(changes) {
       if (!extension) return;
