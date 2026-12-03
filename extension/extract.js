@@ -27,8 +27,13 @@
       const start = selectedRange && node === selectedRange.startContainer ? selectedRange.startOffset : 0;
       const end = selectedRange && node === selectedRange.endContainer ? selectedRange.endOffset : node.nodeValue.length;
       const value = node.nodeValue.slice(start, end);
-      const block = parent.closest('p,li,blockquote,h1,h2,h3,h4,h5,h6,pre,div,section');
-      if (block && lastBlock && block !== lastBlock) parts.push('\n\n');
+      // Ignore indentation between rows and cells, while preserving spaces inside cells.
+      if (/^(TABLE|THEAD|TBODY|TFOOT|TR)$/.test(parent.tagName) && !value.trim()) continue;
+      const block = parent.closest('p,li,blockquote,h1,h2,h3,h4,h5,h6,pre,div,section,td,th');
+      if (parts.length && lastBlock !== block) {
+        const sameRow = block?.parentElement?.tagName === 'TR' && block.parentElement === lastBlock?.parentElement;
+        parts.push(sameRow ? ' ' : '\n\n');
+      }
       // Keep whitespace-only nodes: they can be the only space between inline elements.
       parts.push(value);
       length += value.length;

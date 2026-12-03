@@ -36,7 +36,7 @@ function popup(options={}) {
   return {...fixture,elements,ready:()=>new Promise(resolve=>setImmediate(resolve))};
 }
 // Exercise the extractor's rendered-text traversal, including inline whitespace.
-function extractFixture({selected = false, latest = false, emptyReply = false, editable = false, long = false} = {}) {
+function extractFixture({selected = false, latest = false, emptyReply = false, editable = false, long = false, table = false} = {}) {
   class Element {
     constructor(tag, parent = null, excluded = false){this.tagName = tag;this.parentElement = parent;this.excluded = excluded;this.nodes = [];this.nodeType = 1;}
     closest(selector){
@@ -52,6 +52,17 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
   const left=text(long?'x'.repeat(25000):'Keep',first), space=text(' ',paragraph), right=text('the space.',last);
   paragraph.nodes = [left,space,text('SECRET',hidden),right,text('PASSWORD',field)];
   article.nodes = paragraph.nodes;
+  if (table) {
+    const grid = new Element('TABLE', article);
+    const header = new Element('TR', grid);
+    const row = new Element('TR', grid);
+    const price = new Element('TD', row);
+    article.nodes = [
+      text('Plan', new Element('TH', header)), text('Price', new Element('TH', header)),
+      text('\n  ', grid), text('Basic', new Element('TD', row)), text('\n    ', row), text('$', price),
+      text('15', new Element('STRONG', price))
+    ];
+  }
   const assistant = new Element('DIV'); assistant.nodes=[text('Latest assistant answer.',assistant)];
   const replies = latest ? [assistant] : [];
   if (emptyReply) {
@@ -77,6 +88,7 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
   assert.equal(original.text,'Keep the space.');assert.equal(original.kind,'article');
   assert.equal(extractFixture({selected:true}).text,'Keep');
   assert.equal(extractFixture({latest:true}).text,'Latest assistant answer.');
+  assert.equal(extractFixture({table:true}).text, 'Plan Price\n\nBasic $15');
   const pending = extractFixture({latest:true, emptyReply:true});
   assert.equal(pending.text, 'Latest assistant answer.');
   assert.equal(pending.kind, 'latest assistant response');
