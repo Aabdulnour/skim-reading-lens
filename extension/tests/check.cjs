@@ -99,6 +99,8 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
 
   const good=popup();await good.ready();
   assert.equal(good.calls.scripts.every(call=>!call.files),true,'opening popup does not read page text');
+  assert.equal(good.elements.read.disabled, false);
+  assert.equal(good.elements.pointer.disabled, false);
   assert.equal(good.calls.permissionRequests.length,0,'opening popup never asks for host access');
   await good.elements.read.listeners.click();
   assert.equal(good.session['skim-import-test-uuid'].text.length,24000);
@@ -115,7 +117,16 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
   const refused=popup({extractError:true});await refused.ready();await refused.elements.read.listeners.click();
   assert.equal(refused.calls.creates.length,0);assert.equal(refused.session['skim-import-test-uuid'],undefined);
   for(const url of ['chrome://extensions','https://chromewebstore.google.com/detail/test']) {
-    const restricted=popup({url});await restricted.ready();await restricted.elements.read.listeners.click();
+    const restricted = popup({url});
+    await restricted.ready();
+    assert.equal(restricted.elements.read.disabled, true);
+    assert.equal(restricted.elements.pointer.disabled, true);
+    assert.match(restricted.elements['site-label'].textContent, /protect/i);
+    assert.equal(restricted.elements.settings.disabled, false);
+    await restricted.elements['pause-all'].listeners.click();
+    await restricted.elements['pause-all'].listeners.click();
+    assert.equal(restricted.elements.pointer.disabled, true, 'resume keeps protected tabs unavailable');
+    await restricted.elements.read.listeners.click();
     assert.equal(restricted.calls.scripts.length,0);assert.equal(restricted.calls.creates.length,0);
     assert.equal(restricted.elements.remember.disabled,true);
   }

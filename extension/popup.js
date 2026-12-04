@@ -34,7 +34,7 @@ function showState(state) {
   rememberButton.disabled = !currentSite;
   pauseButton.setAttribute('aria-pressed', String(state.preferences.paused));
   pauseButton.textContent = state.preferences.paused ? 'Resume lens everywhere' : 'Pause lens everywhere';
-  pointerButton.disabled = state.preferences.paused;
+  pointerButton.disabled = !currentSite || state.preferences.paused;
   if (state.preferences.paused) showActive(false);
   document.getElementById('permission-note').textContent = remembered
     ? 'Automatic on this site. Forget removes the saved site and its access.'
@@ -60,7 +60,7 @@ readButton.addEventListener('click', async () => {
   } catch (error) {
     if (importKey) await chrome.storage.session.remove(importKey).catch(() => {});
     say(friendly(error), true);
-  } finally { readButton.disabled = false; }
+  } finally { readButton.disabled = !currentSite; }
 });
 pointerButton.addEventListener('click', async () => {
   pointerButton.disabled = true;
@@ -72,7 +72,7 @@ pointerButton.addEventListener('click', async () => {
     showActive(active);
     say(active ? 'Move back to the page and pause over a paragraph. The dock is at the top.' : 'Stopped on this page. Remembered sites still start on the next visit.');
   } catch (error) { say(friendly(error), true); }
-  finally { pointerButton.disabled = currentState?.preferences.paused === true; }
+  finally { pointerButton.disabled = !currentSite || currentState?.preferences.paused === true; }
 });
 rememberButton.addEventListener('click', async () => {
   if (!currentSite) return;
@@ -123,7 +123,13 @@ document.getElementById('webcam').addEventListener('click', () => chrome.tabs.cr
     document.getElementById('site-label').textContent = new URL(currentTab.url).hostname;
     const [result] = await chrome.scripting.executeScript({target: {tabId: currentTab.id}, func: () => Boolean(globalThis.__skimPointerOverlay)});
     showActive(Boolean(result?.result));
-  } catch (_) { /* Settings and practice stay available on protected pages. */ }
+  } catch (error) {
+    if (!currentTab) {
+      readButton.disabled = true;
+      pointerButton.disabled = true;
+      document.getElementById('site-label').textContent = friendly(error);
+    }
+  }
   try { showState(await request({type: 'skim:get-state'})); }
   catch (error) { say(friendly(error), true); }
 })();
