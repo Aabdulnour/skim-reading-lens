@@ -49,3 +49,14 @@ test('fallback segmentation keeps decimal prices, domains and source offsets', t
   assert.deepEqual(parts.map(part => part.text), sentences);
   for (const part of parts) assert.equal(text.slice(part.start, part.end), part.text);
 });
+
+test('accented focus words match across Unicode forms and keep source offsets', () => {
+  for (const [sourceForm, focusForm] of [['NFC', 'NFD'], ['NFD', 'NFC']]) {
+    const expected = 'The café serves breakfast every single morning.'.normalize(sourceForm);
+    const text = 'The cafe serves breakfast every single morning. ' + expected;
+    const focus = 'CAFÉ'.normalize(focusForm);
+    const {pick} = analyze(text, 'answer', focus).paragraphs[0];
+    assert.equal(pick.text, expected);
+    assert.equal(text.slice(pick.start, pick.end), expected);
+  }
+});
