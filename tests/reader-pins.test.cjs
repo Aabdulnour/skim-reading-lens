@@ -18,7 +18,7 @@ class Element extends EventTarget {
   close() {}
 }
 
-test('pinning repeated text keeps each paragraph reference exactly once', () => {
+function setupReader() {
   const controls = new Map();
   function control(selector) {
     if (!controls.has(selector)) controls.set(selector, new Element());
@@ -44,6 +44,11 @@ test('pinning repeated text keeps each paragraph reference exactly once', () => 
     setTimeout() {}, clearTimeout() {}, setInterval() {}, clearInterval() {}
   });
 
+  return {control, document, clipboardText: () => copied};
+}
+
+test('pinning repeated text keeps each paragraph reference exactly once', () => {
+  const {control, document, clipboardText} = setupReader();
   const sentence = 'Check the tide before leaving.';
   control('#paste-text').value = sentence + '\n\n' + sentence;
   control('#paste-form').dispatchEvent(new Event('submit'));
@@ -55,5 +60,25 @@ test('pinning repeated text keeps each paragraph reference exactly once', () => 
   pin.dispatchEvent(new Event('click'));
   assert.equal(control('#pin-count').textContent, '2 / 5');
   control('#copy-pins').dispatchEvent(new Event('click'));
-  assert.ok(copied.includes('1. [Paragraph 1]\n' + sentence + '\n\n2. [Paragraph 2]\n' + sentence));
+  assert.ok(clipboardText().includes('1. [Paragraph 1]\n' + sentence + '\n\n2. [Paragraph 2]\n' + sentence));
+});
+
+test('renaming pasted text keeps its pins and replacing the text clears them', () => {
+  const {control, clipboardText} = setupReader();
+  const form = control('#paste-form');
+  const sentence = 'Bring a spare lantern.';
+  control('#paste-text').value = sentence;
+  form.dispatchEvent(new Event('submit'));
+  control('#pin-button').dispatchEvent(new Event('click'));
+
+  control('#paste-title').value = 'Packing notes';
+  form.dispatchEvent(new Event('submit'));
+  assert.equal(control('#pin-count').textContent, '1 / 5');
+  control('#copy-pins').dispatchEvent(new Event('click'));
+  assert.ok(clipboardText().startsWith('Packing notes\nPinned with Skim Reading Lens\n\n1. [Paragraph 1]\n' + sentence));
+
+  control('#paste-text').value = 'Check the map before leaving.';
+  form.dispatchEvent(new Event('submit'));
+  assert.equal(control('#pin-count').textContent, '0 / 5');
+  assert.equal(control('#copy-pins').disabled, true);
 });

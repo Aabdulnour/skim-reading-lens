@@ -79,7 +79,24 @@ let searchTimer;$('#topic').addEventListener('input',e=>{clearTimeout(searchTime
 $$('.reader-tab').forEach(el=>el.addEventListener('click',()=>{if(el.dataset.sample==='own'){openPaste();return;}stopDemo();sample=el.dataset.sample;render();}));
 function openPaste(){stopDemo();gaze?.stop();clearCandidate();$('#paste-title').value=custom?.title||'';$('#paste-text').value=custom?.text||'';$('#paste-count').textContent=$('#paste-text').value.length.toLocaleString()+' / 24,000 characters';$('#paste-dialog').showModal();}
 $('#paste-text').addEventListener('input',e=>$('#paste-count').textContent=e.target.value.length.toLocaleString()+' / 24,000 characters');
-$('#paste-form').addEventListener('submit',e=>{e.preventDefault();const text=$('#paste-text').value.trim();if(!text){$('#paste-text').focus();return;}custom={title:$('#paste-title').value.trim()||'Your text, a little easier to scan',source:'YOUR TEXT · LOCAL TO THIS TAB',question:null,text};sample='own';cloudEnabled=false;$('#cloud-toggle').checked=false;$('#paste-dialog').close();pause(false);setMode('pointer');render();toast('Your text is ready. Change the goal to change what stands out.');});
+$('#paste-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = $('#paste-text').value.trim();
+  if (!text) {
+    $('#paste-text').focus();
+    return;
+  }
+  const documentChanged = sample !== 'own' || custom?.text !== text;
+  custom = {title: $('#paste-title').value.trim() || 'Your text, a little easier to scan', source: 'YOUR TEXT · LOCAL TO THIS TAB', question: null, text};
+  sample = 'own';
+  cloudEnabled = false;
+  $('#cloud-toggle').checked = false;
+  $('#paste-dialog').close();
+  pause(false);
+  setMode('pointer');
+  render(documentChanged);
+  toast('Your text is ready. Change the goal to change what stands out.');
+});
 $$('.dialog-close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));$('.info-done').addEventListener('click',()=>$('#info-dialog').close());$$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}}));
 $('#pin-button').addEventListener('click',()=>{const s=model?.paragraphs[active]?.pick;if(!s)return;if(isPinned(active, s.text)){toast('That sentence is already pinned.');return;}if(pins.length>=5){toast('Five pins is the limit. Remove one to add another.');return;}pins.push({text:s.text,paragraph:active});renderPins();updateCard();});
 function renderPins(){const list=$('#pinned-list');list.replaceChildren();pins.forEach((p,i)=>{const el=document.createElement('div');el.className='pinned-item';el.textContent=p.text;const b=document.createElement('button');b.textContent='×';b.setAttribute('aria-label','Remove pinned sentence '+(i+1));b.addEventListener('click',()=>{pins.splice(i,1);renderPins();updateCard();(list.querySelectorAll('button')[Math.min(i,pins.length-1)]||$('#pin-button')).focus();});el.append(b);list.append(el);});$('#pin-count').textContent=pins.length+' / 5';$('#pins-empty').hidden=pins.length>0;$('#copy-pins').disabled=!pins.length;$('#download-pins').disabled=!pins.length;}
