@@ -82,3 +82,25 @@ test('renaming pasted text keeps its pins and replacing the text clears them', (
   assert.equal(control('#pin-count').textContent, '0 / 5');
   assert.equal(control('#copy-pins').disabled, true);
 });
+
+test('holding Space toggles attention once per physical press', () => {
+  const {control, document} = setupReader();
+  const paragraph = document.querySelectorAll('.paragraph')[0];
+  paragraph.closest = () => null;
+  function pressSpace(repeat) {
+    const event = Object.assign(new Event('keydown', {cancelable: true}), {code: 'Space', key: ' ', repeat});
+    Object.defineProperty(event, 'target', {value: paragraph});
+    document.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, true);
+  }
+
+  const pause = control('#pause-button');
+  pressSpace(false);
+  assert.match(pause.textContent, /Resume/);
+  pressSpace(true);
+  assert.match(pause.textContent, /Resume/);
+  pressSpace(false);
+  assert.match(pause.textContent, /Pause/);
+  pressSpace(true);
+  assert.match(pause.textContent, /Pause/);
+});
