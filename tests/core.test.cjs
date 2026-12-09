@@ -60,3 +60,12 @@ test('accented focus words match across Unicode forms and keep source offsets', 
     assert.equal(text.slice(pick.start, pick.end), expected);
   }
 });
+
+test('combining marks stay with their words in reader and focus counts', () => {
+  for (const text of ['हिन्दी भाषा', 'Café-menu opens'.normalize('NFD')]) {
+    const result = analyze(text);
+    assert.equal(result.wordCount, 2);
+    assert.equal(result.focusWords, 2);
+    assert.equal(result.paragraphs[0].pick.text, text);
+  }
+});
