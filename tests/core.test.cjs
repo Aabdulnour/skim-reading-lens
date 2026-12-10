@@ -69,3 +69,14 @@ test('combining marks stay with their words in reader and focus counts', () => {
     assert.equal(result.paragraphs[0].pick.text, text);
   }
 });
+
+test('evidence mode selects quantities written with Unicode decimal digits', () => {
+  for (const quantity of ['24', '٢٤', '२४', '２４']) {
+    const detail = 'The tank holds ' + quantity + ' liters.';
+    const text = 'The tank sits on a shelf in the workshop. ' + detail;
+    const {pick} = analyze(text, 'evidence').paragraphs[0];
+    assert.equal(pick.text, detail);
+    assert.ok(pick.tags.includes('Detail'));
+    assert.equal(text.slice(pick.start, pick.end), detail);
+  }
+});
