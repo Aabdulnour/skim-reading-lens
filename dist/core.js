@@ -19,7 +19,7 @@
   function describe(sentence,goal,topicTokens,frequency) {
     const t=sentence.text, n=words(t).length, tags=[];
     let score = n>=7&&n<=42 ? 2.2 : n<4 ? -2 : 0.4;
-    const caution = /\b(but|however|unless|except|only if|not|never|cannot|can['’]t|risk|limitation|uncertain|unreliable|trade.?off|without|no guarantee)\b/i.test(t);
+    const caution = /\b(but|however|unless|except|only if|not|never|cannot|[a-z]+n['’]t|risk|limitation|uncertain|unreliable|trade.?off|without|no guarantee)\b/i.test(t);
     const action = /\b(start|try|test|build|use|choose|check|measure|keep|avoid|ask|compare|ship|must|should|recommend|next step)\b/i.test(t);
     const evidence = /\p{Decimal_Number}|\b(data|measured|study|research|evidence|according|tested|results?)\b/iu.test(t);
     const direct = /\b(answer|best|recommend|means|because|key|point|worth|focus|goal|works?|important|need|rather)\b/i.test(t);

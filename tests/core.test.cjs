@@ -26,7 +26,7 @@ test('a paragraph about a constructor still selects the requested caveat', () =>
 });
 
 test('caveat selection preserves straight and curly apostrophes in contractions', () => {
-  for (const contraction of ["can't", "can’t"]) {
+  for (const contraction of ["can't", "can’t", "don't", "shouldn’t", "won’t"]) {
     const warning = `You ${contraction} recover a deleted document.`;
     const text = 'This guide describes the tools available for editing documents. ' + warning;
     const [paragraph] = analyze(text, 'caveat').paragraphs;
