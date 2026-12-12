@@ -37,7 +37,7 @@
   }
   function analyze(input,goal='answer',topic=''){
     const text=String(input||'').replace(/\r\n?/g,'\n').slice(0,LIMIT).trim();
-    const chunks=text.split(/\n\s*\n|\n(?=\s*(?:[-*•]|\d+[.)])\s)/).map(s=>s.trim()).filter(Boolean);
+    const chunks=text.split(/\n\s*\n|\n(?=\s*(?:[-*•]|\p{Decimal_Number}+[.)])\s)/u).map(s=>s.trim()).filter(Boolean);
     if(chunks.length>80)chunks.splice(79,chunks.length-79,chunks.slice(79).join('\n\n'));
     const frequency = Object.create(null);
     for (const word of tokens(text)) frequency[word] = (frequency[word] || 0) + 1;

@@ -80,3 +80,14 @@ test('evidence mode selects quantities written with Unicode decimal digits', () 
     assert.equal(text.slice(pick.start, pick.end), detail);
   }
 });
+
+test('numbered list items keep separate paragraph references across digit scripts', () => {
+  for (const [first, second] of [['1.', '2)'], ['١.', '٢)'], ['९.', '१०)']]) {
+    const items = [
+      first + ' Measure the shelf.',
+      second + ' Cut the board to\n٢.٥ meters.'
+    ];
+    const result = analyze(items.join('\n'));
+    assert.deepEqual(result.paragraphs.map(p => p.text), items);
+  }
+});
