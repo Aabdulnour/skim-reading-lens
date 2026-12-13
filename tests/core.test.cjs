@@ -35,13 +35,16 @@ test('caveat selection preserves straight and curly apostrophes in contractions'
   }
 });
 
-test('fallback segmentation keeps decimal prices, domains and source offsets', t => {
+test('fallback segmentation preserves prices, domains, closing quotes and source offsets', t => {
   const original = Intl.Segmenter;
   t.after(() => { Intl.Segmenter = original; });
   Intl.Segmenter = undefined;
   const sentences = [
     'Access costs $15.50 per month.',
     'Visit example.com for the full offer.',
+    'The sign reads “Stop!”',
+    'The note asks "Ready?"',
+    '“Wait!” she called.',
     'Terms apply'
   ];
   const text = sentences.join('  ');

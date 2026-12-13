@@ -9,8 +9,8 @@
     let pieces;
     if(typeof Intl !== 'undefined' && Intl.Segmenter) pieces = Array.from(new Intl.Segmenter('en',{granularity:'sentence'}).segment(text),x=>({text:x.segment,start:x.index}));
     else {
-      // A period inside a price or domain is part of the original sentence.
-      pieces = Array.from(text.matchAll(/\S[\s\S]*?(?:(?<=[.!?])(?=\s)|$)/g), match => ({
+      // Keep trailing quotes with the sentence and lowercase dialogue tags with the quote.
+      pieces = Array.from(text.matchAll(/\S[\s\S]*?(?:(?<=[.!?])(?:(?=\s)|["'”’]+(?=\s+(?!\s|\p{Ll})))|$)/gu), match => ({
         text: match[0], start: match.index
       }));
     }
