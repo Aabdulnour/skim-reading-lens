@@ -107,6 +107,13 @@ async function testOverlay(){
   detailGoal.value = 'evidence';
   await detailGoal.emit('change');
   assert.equal(fallback.picked(), price);
+  for (const detail of ['The notice says “Tickets cost $12.50.”', '"Tickets cost $12.50!" she said.']) {
+    fallback.paragraph.nodes[0].nodeValue = detail;
+    fallback.observers[0].fn();
+    await fallback.flush();
+    assert.equal(fallback.picked(), detail);
+    assert.equal(fallback.shadow().querySelector('.peek').textContent, detail);
+  }
 
   const a=overlayFixture();
   assert.equal((await a.run()).active,true);
