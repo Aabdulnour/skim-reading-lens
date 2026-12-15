@@ -82,7 +82,7 @@
       let score = Math.min(sentence.length, 180) / 180 - index * .06;
       const caveat = /\b(but|however|unless|except|risk|caveat|limitation|cannot|[a-z]+n['’]t|does not|only if|not included)\b/i.test(sentence);
       const action = /\b(should|must|recommend|start|choose|try|avoid|need to|next step|install|open|enable|click)\b/i.test(sentence);
-      const evidence = /\d|\b(research|study|measured|data|source|according to)\b/i.test(sentence);
+      const evidence = /\p{Decimal_Number}|\b(research|study|measured|data|source|according to)\b/iu.test(sentence);
       let reason = 'a possible main point';
       if (goal === 'answer') { score += index === 0 ? 2.5 : 0; score += action ? 1.4 : 0; score += caveat ? 1.1 : 0; }
       if (goal === 'action') { score += action ? 6 : 0; reason = action ? 'a possible next step' : 'a sentence to consider'; }

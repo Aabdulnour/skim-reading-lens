@@ -84,6 +84,17 @@ async function testOverlay(){
     await goal.emit('change');
     assert.equal(lens.picked(), warning);
   }
+  for (const quantity of ['24', '٢٤', '२४', '２４']) {
+    const lens = overlayFixture({extension: true, preferences: {goal: 'evidence'}});
+    const detail = 'The tank holds ' + quantity + ' liters.';
+    lens.paragraph.nodes[0].nodeValue = 'The tank sits on a shelf in the workshop. ';
+    lens.paragraph.nodes[1].nodeValue = detail;
+    lens.paragraph.nodes[2].nodeValue = '';
+    await lens.run();
+    await lens.move();
+    assert.equal(lens.picked(), detail);
+    assert.equal(lens.shadow().querySelector('.peek').textContent, detail);
+  }
   const fallback = overlayFixture();
   fallback.context.Intl = {};
   const price = 'Access costs $15.50 per month at example.com.';
