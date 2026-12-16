@@ -29,7 +29,7 @@
       const value = node.nodeValue.slice(start, end);
       // Ignore indentation between rows and cells, while preserving spaces inside cells.
       if (/^(TABLE|THEAD|TBODY|TFOOT|TR)$/.test(parent.tagName) && !value.trim()) continue;
-      const block = parent.closest('p,li,blockquote,h1,h2,h3,h4,h5,h6,pre,div,section,td,th');
+      const block = parent.closest('p,li,dt,dd,blockquote,h1,h2,h3,h4,h5,h6,pre,div,section,td,th');
       if (parts.length && lastBlock !== block) {
         const sameRow = block?.parentElement?.tagName === 'TR' && block.parentElement === lastBlock?.parentElement;
         parts.push(sameRow ? ' ' : '\n\n');
