@@ -38,7 +38,7 @@ function setupReader() {
   let copied = '';
   const script = fs.readFileSync(path.join(__dirname, '../dist/app.js'), 'utf8');
   vm.runInNewContext(script, {
-    document, SkimCore, window: new EventTarget(),
+    document, SkimCore, window: new EventTarget(), matchMedia: () => ({matches: false}),
     location: {protocol: 'https:', hostname: 'example.test'},
     navigator: {clipboard: {writeText(text) { copied = text; }}},
     setTimeout() {}, clearTimeout() {}, setInterval() {}, clearInterval() {}
@@ -103,4 +103,34 @@ test('holding Space toggles attention once per physical press', () => {
   assert.match(pause.textContent, /Pause/);
   pressSpace(true);
   assert.match(pause.textContent, /Pause/);
+});
+
+test('Shift leaves selection and scrolling to the browser while plain arrows move focus', () => {
+  const {control, document} = setupReader();
+  const paragraphs = document.querySelectorAll('.paragraph');
+  let focused = paragraphs[0];
+  for (const paragraph of paragraphs) {
+    paragraph.closest = () => null;
+    paragraph.focus = () => { focused = paragraph; };
+    paragraph.scrollIntoView = () => {};
+  }
+  function press(code, shiftKey) {
+    const event = Object.assign(new Event('keydown', {cancelable: true}), {
+      code, key: code === 'Space' ? ' ' : code, shiftKey
+    });
+    Object.defineProperty(event, 'target', {value: focused});
+    document.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  for (const code of ['ArrowRight', 'ArrowLeft', 'Space']) {
+    assert.equal(press(code, true), false, 'Shift+' + code);
+    assert.equal(focused, paragraphs[0]);
+    assert.equal(paragraphs[0]['aria-current'], 'true');
+  }
+  assert.equal(control('#dwell-label').textContent, 'focused');
+  assert.equal(press('ArrowRight', false), true);
+  assert.equal(focused, paragraphs[1]);
+  assert.equal(press('ArrowLeft', false), true);
+  assert.equal(focused, paragraphs[0]);
 });
