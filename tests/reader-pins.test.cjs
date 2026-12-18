@@ -24,10 +24,16 @@ function setupReader() {
     if (!controls.has(selector)) controls.set(selector, new Element());
     return controls.get(selector);
   }
+  const tabs = ['answer', 'article', 'own'].map(sample => {
+    const tab = control('#tab-' + sample);
+    tab.dataset.sample = sample;
+    return tab;
+  });
   const document = Object.assign(new EventTarget(), {
     body: new Element(),
     querySelector: control,
     querySelectorAll(selector) {
+      if (selector === '.reader-tab') return tabs;
       if (selector === '.paragraph') return control('#reader').children;
       if (selector === '.map-bar') return control('#attention-map').children;
       return [];
@@ -61,6 +67,27 @@ test('pinning repeated text keeps each paragraph reference exactly once', () => 
   assert.equal(control('#pin-count').textContent, '2 / 5');
   control('#copy-pins').dispatchEvent(new Event('click'));
   assert.ok(clipboardText().includes('1. [Paragraph 1]\n' + sentence + '\n\n2. [Paragraph 2]\n' + sentence));
+});
+
+test('reselecting a sample keeps pins and reading position until the text changes', () => {
+  const {control, document, clipboardText} = setupReader();
+  for (const sample of ['answer', 'article']) {
+    document.querySelectorAll('.paragraph')[1].dispatchEvent(new Event('focus'));
+    const quote = control('#picked-quote').textContent;
+    control('#pin-button').dispatchEvent(new Event('click'));
+
+    control('#tab-' + sample).dispatchEvent(new Event('click'));
+    assert.equal(control('#pin-count').textContent, '1 / 5');
+    assert.equal(document.querySelectorAll('.paragraph')[1]['aria-current'], 'true');
+    control('#copy-pins').dispatchEvent(new Event('click'));
+    assert.ok(clipboardText().includes('[Paragraph 2]\n' + quote));
+
+    const other = sample === 'answer' ? 'article' : 'answer';
+    control('#tab-' + other).dispatchEvent(new Event('click'));
+    assert.equal(control('#pin-count').textContent, '0 / 5');
+    assert.equal(control('#copy-pins').disabled, true);
+    assert.equal(document.querySelectorAll('.paragraph')[0]['aria-current'], 'true');
+  }
 });
 
 test('renaming pasted text keeps its pins and replacing the text clears them', () => {
