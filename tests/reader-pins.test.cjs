@@ -41,16 +41,27 @@ function setupReader() {
     createElement: () => new Element(),
     createTextNode: text => text
   });
+  const timers = new Map();
+  let nextTimer = 0;
+  function flushTimers() {
+    for (const id of [...timers.keys()]) {
+      const callback = timers.get(id);
+      timers.delete(id);
+      callback?.();
+    }
+  }
   let copied = '';
   const script = fs.readFileSync(path.join(__dirname, '../dist/app.js'), 'utf8');
   vm.runInNewContext(script, {
     document, SkimCore, window: new EventTarget(), matchMedia: () => ({matches: false}),
     location: {protocol: 'https:', hostname: 'example.test'},
     navigator: {clipboard: {writeText(text) { copied = text; }}},
-    setTimeout() {}, clearTimeout() {}, setInterval() {}, clearInterval() {}
+    setTimeout(callback) { timers.set(++nextTimer, callback); return nextTimer; },
+    clearTimeout(id) { timers.delete(id); },
+    setInterval() {}, clearInterval() {}
   });
 
-  return {control, document, clipboardText: () => copied};
+  return {control, document, flushTimers, clipboardText: () => copied};
 }
 
 test('pinning repeated text keeps each paragraph reference exactly once', () => {
@@ -108,6 +119,33 @@ test('renaming pasted text keeps its pins and replacing the text clears them', (
   form.dispatchEvent(new Event('submit'));
   assert.equal(control('#pin-count').textContent, '0 / 5');
   assert.equal(control('#copy-pins').disabled, true);
+});
+
+test('an earlier hover cannot override keyboard focus or change which sentence is pinned', () => {
+  const {control, document, flushTimers, clipboardText} = setupReader();
+  control('#paste-text').value = 'Start here.\n\nFollow the path.\n\nCross the bridge.';
+  control('#paste-form').dispatchEvent(new Event('submit'));
+  const [start, path, bridge] = document.querySelectorAll('.paragraph');
+
+  bridge.dispatchEvent(new Event('pointerenter'));
+  start.dispatchEvent(new Event('focus'));
+  flushTimers();
+  assert.equal(start['aria-current'], 'true');
+
+  bridge.dispatchEvent(new Event('pointerleave'));
+  bridge.dispatchEvent(new Event('pointerenter'));
+  path.dispatchEvent(new Event('focus'));
+  flushTimers();
+  assert.equal(control('#picked-quote').textContent, 'Follow the path.');
+  assert.equal(path['aria-current'], 'true');
+  control('#pin-button').dispatchEvent(new Event('click'));
+  control('#copy-pins').dispatchEvent(new Event('click'));
+  assert.ok(clipboardText().includes('[Paragraph 2]\nFollow the path.'));
+
+  bridge.dispatchEvent(new Event('pointerleave'));
+  bridge.dispatchEvent(new Event('pointerenter'));
+  flushTimers();
+  assert.equal(control('#picked-quote').textContent, 'Cross the bridge.');
 });
 
 test('holding Space toggles attention once per physical press', () => {
