@@ -18,7 +18,7 @@ class Element extends EventTarget {
   close() {}
 }
 
-function setupReader() {
+function setupReader(environment = {}) {
   const controls = new Map();
   function control(selector) {
     if (!controls.has(selector)) controls.set(selector, new Element());
@@ -58,11 +58,48 @@ function setupReader() {
     navigator: {clipboard: {writeText(text) { copied = text; }}},
     setTimeout(callback) { timers.set(++nextTimer, callback); return nextTimer; },
     clearTimeout(id) { timers.delete(id); },
-    setInterval() {}, clearInterval() {}
+    setInterval() {}, clearInterval() {},
+    ...environment
   });
 
   return {control, document, flushTimers, clipboardText: () => copied};
 }
+
+async function openImport(data) {
+  const key = 'skim-import-test';
+  const storage = data === undefined ? {} : {[key]: data};
+  const session = {
+    async get(name) { return {[name]: storage[name]}; },
+    async remove(name) { delete storage[name]; }
+  };
+  let replacedURL;
+  const {control} = setupReader({
+    URLSearchParams,
+    location: {protocol: 'chrome-extension:', pathname: '/reader/index.html', hash: '#import=' + key},
+    chrome: {storage: {session}},
+    history: {replaceState(state, title, url) { replacedURL = url; }}
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(replacedURL, '/reader/index.html');
+  assert.equal(storage[key], undefined);
+  return control;
+}
+
+test('missing or unreadable imports explain how to retry instead of silently showing the demo', async () => {
+  for (const data of [undefined, {text: 42}, {text: '  \n'}]) {
+    const control = await openImport(data);
+    assert.equal(control('#sample-label').textContent, 'DEMO TEXT');
+    assert.equal(control('#toast').hidden, false);
+    assert.match(control('#toast').textContent, /import.*try again/i);
+  }
+});
+
+test('the reader consumes a valid import and displays the page text', async () => {
+  const control = await openImport({title: 'Trail guide', text: 'Follow the blue markers.'});
+  assert.equal(control('#document-title').textContent, 'Trail guide');
+  assert.equal(control('#picked-quote').textContent, 'Follow the blue markers.');
+  assert.match(control('#toast').textContent, /page imported/i);
+});
 
 test('pinning repeated text keeps each paragraph reference exactly once', () => {
   const {control, document, clipboardText} = setupReader();
