@@ -64,6 +64,16 @@ test('accented focus words match across Unicode forms and keep source offsets', 
   }
 });
 
+test('focus words match straight and curly apostrophes without changing the selected text', () => {
+  for (const [source, focus] of [["children’s", "children's"], ["children's", "children’s"]]) {
+    const expected = 'The ' + source + ' entrance opens at noon every day.';
+    const text = 'The main entrance opens at noon every day. ' + expected;
+    const {pick} = analyze(text, 'answer', focus).paragraphs[0];
+    assert.equal(pick.text, expected);
+    assert.equal(text.slice(pick.start, pick.end), expected);
+  }
+});
+
 test('combining marks stay with their words in reader and focus counts', () => {
   for (const text of ['हिन्दी भाषा', 'Café-menu opens'.normalize('NFD')]) {
     const result = analyze(text);
