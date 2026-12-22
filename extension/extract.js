@@ -63,11 +63,15 @@
       }
       kind = 'latest assistant response';
     } else {
-      const article = [...document.querySelectorAll('article,main,[role="main"]')].find(readable);
-      if (article) {
-        text = textOf(article);
+      // An article can have a visible layout box but no readable text yet.
+      for (const article of document.querySelectorAll('article,main,[role="main"]')) {
+        if (budget <= 0) break;
+        if (!readable(article)) continue;
         kind = 'article';
-      } else {
+        text = textOf(article);
+        if (text) break;
+      }
+      if (kind === 'page') {
         const parts = [];
         let length = 0;
         for (const paragraph of document.querySelectorAll('p,blockquote')) {

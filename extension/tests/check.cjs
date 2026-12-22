@@ -36,7 +36,7 @@ function popup(options={}) {
   return {...fixture,elements,ready:()=>new Promise(resolve=>setImmediate(resolve))};
 }
 // Exercise the extractor's rendered-text traversal, including inline whitespace.
-function extractFixture({selected = false, latest = false, emptyReply = false, editable = false, long = false, table = false, descriptionList = false} = {}) {
+function extractFixture({selected = false, latest = false, emptyReply = false, editable = false, long = false, table = false, descriptionList = false, emptyArticle = false} = {}) {
   class Element {
     constructor(tag, parent = null, excluded = false){this.tagName = tag;this.parentElement = parent;this.excluded = excluded;this.nodes = [];this.nodeType = 1;}
     closest(selector){
@@ -71,6 +71,15 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
       text('Duration', new Element('DT', list)), text('Two hours', new Element('DD', list))
     ];
   }
+  const articles = [article];
+  if (emptyArticle) {
+    const placeholder = new Element('ARTICLE');
+    placeholder.nodes = [text('  ', placeholder), text('Hidden draft', new Element('SPAN', placeholder, true))];
+    const later = new Element('ARTICLE');
+    later.nodes = [text('Unrelated article.', later)];
+    articles.unshift(placeholder);
+    articles.push(later);
+  }
   const assistant = new Element('DIV'); assistant.nodes=[text('Latest assistant answer.',assistant)];
   const replies = latest ? [assistant] : [];
   if (emptyReply) {
@@ -86,7 +95,7 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
     Element, Node:{ELEMENT_NODE:1},NodeFilter:{SHOW_TEXT:4},
     getComputedStyle(){return {display:'block',visibility:'visible',opacity:'1'};},
     window:{getSelection(){return selected ? {isCollapsed:false,rangeCount:1,anchorNode:left,focusNode:left,getRangeAt(){return range;}} : {isCollapsed:true};}},
-    document:{title:'Test article',createTreeWalker(root){let i=0;return {nextNode(){return root.nodes[i++] || null;}};},querySelectorAll(selector){if(selector.includes('data-message')) return replies;if(selector.includes('article'))return [article];return [paragraph];}}
+    document:{title:'Test article',createTreeWalker(root){let i=0;return {nextNode(){return root.nodes[i++] || null;}};},querySelectorAll(selector){if(selector.includes('data-message')) return replies;if(selector.includes('article'))return articles;return [paragraph];}}
   });
   return result;
 }
@@ -94,6 +103,9 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
 (async()=>{
   const original=extractFixture();
   assert.equal(original.text,'Keep the space.');assert.equal(original.kind,'article');
+  const afterPlaceholder = extractFixture({emptyArticle:true});
+  assert.equal(afterPlaceholder.text, 'Keep the space.');
+  assert.equal(afterPlaceholder.kind, 'article');
   assert.equal(extractFixture({selected:true}).text,'Keep');
   assert.equal(extractFixture({latest:true}).text,'Latest assistant answer.');
   assert.equal(extractFixture({table:true}).text, 'Plan Price\n\nBasic $15');
