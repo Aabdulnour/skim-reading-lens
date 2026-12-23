@@ -101,6 +101,19 @@ test('the reader consumes a valid import and displays the page text', async () =
   assert.match(control('#toast').textContent, /page imported/i);
 });
 
+test('renaming an imported page keeps pins when the text ends in whitespace', async () => {
+  const control = await openImport({title: 'Trail guide', text: 'Follow the blue markers. '});
+  control('#pin-button').dispatchEvent(new Event('click'));
+  control('#paste-dialog').showModal = () => {};
+  control('#tab-own').dispatchEvent(new Event('click'));
+  control('#paste-title').value = 'Walking notes';
+  control('#paste-form').dispatchEvent(new Event('submit'));
+
+  assert.equal(control('#document-title').textContent, 'Walking notes');
+  assert.equal(control('#pin-count').textContent, '1 / 5');
+  assert.equal(control('#copy-pins').disabled, false);
+});
+
 test('pinning repeated text keeps each paragraph reference exactly once', () => {
   const {control, document, clipboardText} = setupReader();
   const sentence = 'Check the tide before leaving.';

@@ -110,7 +110,7 @@ $('#paste-form').addEventListener('submit', e => {
     $('#paste-text').focus();
     return;
   }
-  const documentChanged = sample !== 'own' || custom?.text !== text;
+  const documentChanged = sample !== 'own' || model?.text !== text;
   custom = {title: $('#paste-title').value.trim() || 'Your text, a little easier to scan', source: 'YOUR TEXT · LOCAL TO THIS TAB', question: null, text};
   sample = 'own';
   cloudEnabled = false;
