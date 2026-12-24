@@ -51,7 +51,18 @@ $('#word-count').textContent=model.wordCount+' words · '+model.paragraphs.lengt
 renderMap();setActive(active,false);setLens(lens);
 }
 function renderMap(){const map=$('#attention-map');map.replaceChildren();model.paragraphs.forEach((p,i)=>{const b=document.createElement('button');b.className='map-bar';b.setAttribute('aria-label','Focus paragraph '+(i+1));b.dataset.index=i;b.addEventListener('click',()=>{if(!paused){setActive(i);$$('.paragraph')[i].scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}});map.append(b);});}
-function updateMap(){const max=Math.max(1,...visits);$$('.map-bar').forEach((b,i)=>{b.classList.toggle('active',i===active);b.classList.toggle('visited',(visits[i]||0)>0);b.style.height=(18+(visits[i]||0)/max*38+(i===active?8:0))+'px';});$('#region-label').textContent='Paragraph '+String(active+1).padStart(2,'0');$('#dwell-label').textContent=paused?'paused':mode==='demo'?'scripted':'focused';}
+function updateMap() {
+  const max = Math.max(1, ...visits);
+  $$('.map-bar').forEach((b, i) => {
+    const current = i === active;
+    b.classList.toggle('active', current);
+    b.setAttribute('aria-current', String(current));
+    b.classList.toggle('visited', (visits[i] || 0) > 0);
+    b.style.height = (18 + (visits[i] || 0) / max * 38 + (current ? 8 : 0)) + 'px';
+  });
+  $('#region-label').textContent = 'Paragraph ' + String(active + 1).padStart(2, '0');
+  $('#dwell-label').textContent = paused ? 'paused' : mode === 'demo' ? 'scripted' : 'focused';
+}
 function setActive(i,count=true){
   if(!model?.paragraphs[i])return;
   // A pending hover must not overwrite a newer paragraph selection.

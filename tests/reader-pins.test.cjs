@@ -171,6 +171,23 @@ test('renaming pasted text keeps its pins and replacing the text clears them', (
   assert.equal(control('#copy-pins').disabled, true);
 });
 
+test('the attention map marks only the current paragraph after navigation', () => {
+  const {control, document} = setupReader();
+  control('#paste-text').value = 'Start here.\n\nFollow the path.';
+  control('#paste-form').dispatchEvent(new Event('submit'));
+  const paragraphs = document.querySelectorAll('.paragraph');
+  const buttons = document.querySelectorAll('.map-bar');
+  const current = () => buttons.filter(button => button['aria-current'] === 'true')
+    .map(button => button['aria-label']);
+
+  assert.deepEqual(current(), ['Focus paragraph 1']);
+  paragraphs[1].scrollIntoView = () => {};
+  buttons[1].dispatchEvent(new Event('click'));
+  assert.deepEqual(current(), ['Focus paragraph 2']);
+  paragraphs[0].dispatchEvent(new Event('focus'));
+  assert.deepEqual(current(), ['Focus paragraph 1']);
+});
+
 test('an earlier hover cannot override keyboard focus or change which sentence is pinned', () => {
   const {control, document, flushTimers, clipboardText} = setupReader();
   control('#paste-text').value = 'Start here.\n\nFollow the path.\n\nCross the bridge.';
