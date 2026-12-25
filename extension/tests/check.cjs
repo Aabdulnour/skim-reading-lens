@@ -36,7 +36,7 @@ function popup(options={}) {
   return {...fixture,elements,ready:()=>new Promise(resolve=>setImmediate(resolve))};
 }
 // Exercise the extractor's rendered-text traversal, including inline whitespace.
-function extractFixture({selected = false, latest = false, emptyReply = false, editable = false, long = false, table = false, descriptionList = false, emptyArticle = false} = {}) {
+function extractFixture({selected = false, latest = false, emptyReply = false, editable = false, long = false, table = false, descriptionList = false, openDetails = false, emptyArticle = false} = {}) {
   class Element {
     constructor(tag, parent = null, excluded = false){this.tagName = tag;this.parentElement = parent;this.excluded = excluded;this.nodes = [];this.nodeType = 1;}
     closest(selector){
@@ -69,6 +69,16 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
     article.nodes = [
       text('Fee', new Element('DT', list)), text('$', fee), text('15', new Element('STRONG', fee)),
       text('Duration', new Element('DT', list)), text('Two hours', new Element('DD', list))
+    ];
+  }
+  if (openDetails) {
+    const details = new Element('DETAILS', article);
+    details.open = true;
+    const summary = new Element('SUMMARY', details);
+    article.nodes = [
+      text('When do we ', summary), text('leave?', new Element('STRONG', summary)),
+      text('Meet at ', details), text('noon.', new Element('EM', details)),
+      text('Bring water.', article)
     ];
   }
   const articles = [article];
@@ -110,13 +120,14 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
   assert.equal(extractFixture({latest:true}).text,'Latest assistant answer.');
   assert.equal(extractFixture({table:true}).text, 'Plan Price\n\nBasic $15');
   assert.equal(extractFixture({descriptionList:true}).text, 'Fee\n\n$15\n\nDuration\n\nTwo hours');
+  assert.equal(extractFixture({openDetails:true}).text, 'When do we leave?\n\nMeet at noon.\n\nBring water.');
   const pending = extractFixture({latest:true, emptyReply:true});
   assert.equal(pending.text, 'Latest assistant answer.');
   assert.equal(pending.kind, 'latest assistant response');
   assert.equal(extractFixture({selected:true, latest:true, emptyReply:true}).text, 'Keep');
   assert.match(extractFixture({selected:true,editable:true}).error,/editable/);
   assert.equal(extractFixture({long:true}).text.length,24000);
-  console.log('PASS extraction: inline whitespace, tables, description lists, hidden/input exclusion, selection, assistant precedence, editable rejection, size cap');
+  console.log('PASS extraction: inline whitespace, tables, description lists, open details, hidden/input exclusion, selection, assistant precedence, editable rejection, size cap');
 
   const good=popup();await good.ready();
   assert.equal(good.calls.scripts.every(call=>!call.files),true,'opening popup does not read page text');
