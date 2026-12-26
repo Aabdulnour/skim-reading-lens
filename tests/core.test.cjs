@@ -74,6 +74,22 @@ test('focus words match straight and curly apostrophes without changing the sele
   }
 });
 
+test('focus words match standard and non-breaking hyphens while preserving source text', () => {
+  for (const hyphen of ['\u2010', '\u2011']) {
+    const variant = 'Wi' + hyphen + 'Fi';
+    for (const [source, focus] of [[variant, 'wi-fi'], ['Wi-Fi', variant]]) {
+      const expected = 'The hotel offers ' + source + ' to all guests.';
+      const text = 'The lounge serves breakfast every weekday morning. ' + expected;
+      const result = analyze(text, 'answer', focus);
+      const {pick} = result.paragraphs[0];
+      assert.equal(pick.text, expected);
+      assert.equal(text.slice(pick.start, pick.end), expected);
+      assert.equal(result.wordCount, 14);
+      assert.equal(result.focusWords, 7);
+    }
+  }
+});
+
 test('combining marks stay with their words in reader and focus counts', () => {
   for (const text of ['हिन्दी भाषा', 'Café-menu opens'.normalize('NFD')]) {
     const result = analyze(text);

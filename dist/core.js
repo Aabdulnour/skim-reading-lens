@@ -3,8 +3,11 @@
   'use strict';
   const LIMIT = 24000;
   const STOP = new Set('a an and are as at be been being but by can could did do does for from had has have how i if in into is it its may me more my of on or our should so some than that the their them there these they this to too was we were what when where which who why will with would you your'.split(' '));
-  const words = s => (s.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’-][\p{L}\p{N}][\p{L}\p{N}\p{M}]*)*/gu)||[]);
-  const tokens = s => words(s.toLowerCase().normalize('NFC').replaceAll('’', "'")).filter(w=>w.length>2 && !STOP.has(w));
+  const words = s => (s.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’\u2010\u2011-][\p{L}\p{N}][\p{L}\p{N}\p{M}]*)*/gu)||[]);
+  const tokens = s => {
+    const normalized = s.toLowerCase().normalize('NFC').replaceAll('’', "'").replace(/[\u2010\u2011]/g, '-');
+    return words(normalized).filter(w => w.length > 2 && !STOP.has(w));
+  };
   function splitSentences(text) {
     let pieces;
     if(typeof Intl !== 'undefined' && Intl.Segmenter) pieces = Array.from(new Intl.Segmenter('en',{granularity:'sentence'}).segment(text),x=>({text:x.segment,start:x.index}));
