@@ -188,6 +188,24 @@ test('the attention map marks only the current paragraph after navigation', () =
   assert.deepEqual(current(), ['Focus paragraph 1']);
 });
 
+test('resetting the attention trail restores the initial map without losing pins', () => {
+  const {control, document, clipboardText} = setupReader();
+  control('#paste-text').value = 'Start here.\n\nFollow the path.';
+  control('#paste-form').dispatchEvent(new Event('submit'));
+  const heights = () => document.querySelectorAll('.map-bar').map(bar => bar.style.height);
+  const initial = heights();
+
+  document.querySelectorAll('.paragraph')[1].dispatchEvent(new Event('focus'));
+  control('#pin-button').dispatchEvent(new Event('click'));
+  assert.notDeepEqual(heights(), initial);
+
+  control('#reset-button').dispatchEvent(new Event('click'));
+  assert.equal(control('#picked-quote').textContent, 'Start here.');
+  assert.deepEqual(heights(), initial);
+  control('#copy-pins').dispatchEvent(new Event('click'));
+  assert.ok(clipboardText().includes('[Paragraph 2]\nFollow the path.'));
+});
+
 test('an earlier hover cannot override keyboard focus or change which sentence is pinned', () => {
   const {control, document, flushTimers, clipboardText} = setupReader();
   control('#paste-text').value = 'Start here.\n\nFollow the path.\n\nCross the bridge.';
