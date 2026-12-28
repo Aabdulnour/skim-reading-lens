@@ -45,7 +45,12 @@ block.addEventListener('focus', () => {
   if (i === active) clearCandidate();
   else setActive(i);
 });
-block.addEventListener('click',()=>{if(mode==='pointer'&&!paused)setActive(i);});
+block.addEventListener('click', () => {
+  if (mode !== 'pointer' || paused) return;
+  // Focus or hover may already have counted this visit.
+  if (i === active && visits[i] > 0) clearCandidate();
+  else setActive(i);
+});
 });
 $('#word-count').textContent=model.wordCount+' words · '+model.paragraphs.length+' paragraphs';
 renderMap();setActive(active,false);setLens(lens);

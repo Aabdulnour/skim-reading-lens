@@ -188,6 +188,31 @@ test('the attention map marks only the current paragraph after navigation', () =
   assert.deepEqual(current(), ['Focus paragraph 1']);
 });
 
+test('a click that also focuses a paragraph counts as one visit on the attention map', () => {
+  const {control, document} = setupReader();
+  control('#paste-text').value = 'Start here.\n\nFollow the path.\n\nCross the bridge.';
+  control('#paste-form').dispatchEvent(new Event('submit'));
+  const [start, path, bridge] = document.querySelectorAll('.paragraph');
+  const [firstBar, secondBar] = document.querySelectorAll('.map-bar');
+  const unvisited = secondBar.style.height;
+
+  start.dispatchEvent(new Event('click'));
+  path.dispatchEvent(new Event('focus'));
+  path.dispatchEvent(new Event('click'));
+  assert.equal(control('#picked-quote').textContent, 'Follow the path.');
+
+  // Compare both bars without the extra height given to the current paragraph.
+  bridge.dispatchEvent(new Event('click'));
+  assert.equal(control('#picked-quote').textContent, 'Cross the bridge.');
+  assert.notEqual(firstBar.style.height, unvisited);
+  assert.equal(firstBar.style.height, secondBar.style.height);
+
+  path.dispatchEvent(new Event('focus'));
+  path.dispatchEvent(new Event('click'));
+  bridge.dispatchEvent(new Event('focus'));
+  assert.ok(parseFloat(secondBar.style.height) > parseFloat(firstBar.style.height));
+});
+
 test('resetting the attention trail restores the initial map without losing pins', () => {
   const {control, document, clipboardText} = setupReader();
   control('#paste-text').value = 'Start here.\n\nFollow the path.';
