@@ -34,7 +34,8 @@
     const unique = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(12)), value => value.toString(16).padStart(2, '0')).join('');
     const name = 'skim-pointer-' + unique;
     const excluded = 'input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[hidden],[aria-hidden="true"],script,style,noscript,svg,canvas';
-    const editable = 'input,textarea,select,[contenteditable]:not([contenteditable="false"])';
+    const escapeReserved = 'input,textarea,select,[contenteditable]:not([contenteditable="false"]),' +
+      'dialog,[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="combobox"]';
     const style = document.createElement('style');
     style.textContent = '::highlight(' + name + '){background-color:#d7ee8b;color:#273126;text-decoration:underline;text-decoration-color:#9bb456;text-underline-offset:3px;}';
     const host = document.createElement('div');
@@ -155,7 +156,7 @@
     function key(event) {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       const reserved = event.composedPath().some(element =>
-        element instanceof Element && element.matches(editable + ',dialog,[role="dialog"],[role="alertdialog"]')
+        element instanceof Element && element.matches(escapeReserved)
       );
       if (!reserved) destroy();
     }

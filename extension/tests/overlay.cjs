@@ -149,6 +149,20 @@ async function testOverlay(){
     });
     assert.ok(a.context.__skimPointerOverlay, 'Escape in a page dialog leaves the lens active');
   }
+  const beforeEscape = a.picked();
+  for (const [role, itemRole] of [['menu', 'menuitem'], ['listbox', 'option'], ['combobox', null]]) {
+    const widget = new a.Element('div');
+    widget.setAttribute('role', role);
+    const path = [widget];
+    if (itemRole) {
+      const item = new a.Element('div', widget);
+      item.setAttribute('role', itemRole);
+      path.unshift(item);
+    }
+    await a.document.emit('keydown', {key: 'Escape', defaultPrevented: false, composedPath: () => path});
+    assert.ok(a.context.__skimPointerOverlay, 'Escape inside a ' + role + ' leaves the lens active');
+    assert.equal(a.picked(), beforeEscape);
+  }
   await a.document.emit('keydown',{key:'Escape',defaultPrevented:false,composedPath(){return [a.paragraph];}});
   assert.equal(a.context.__skimPointerOverlay,undefined);assert.equal(a.picked(),'');assert.equal(a.shadow(),undefined);
   console.log('PASS dock: exact source ranges, four-goal selection, streamed text refresh, pause/minimize, automatic idempotence, typing-safe Escape and cleanup');
