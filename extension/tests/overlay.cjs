@@ -84,6 +84,17 @@ async function testOverlay(){
     await goal.emit('change');
     assert.equal(lens.picked(), warning);
   }
+  for (const warning of ['Drafts are not saved offline.', 'Deleted drafts are never restored.']) {
+    const lens = overlayFixture({extension: true, preferences: {goal: 'caveat'}});
+    lens.paragraph.nodes[0].nodeValue = 'The notifications panel lists recent changes to your documents. ';
+    lens.paragraph.nodes[1].nodeValue = warning;
+    lens.paragraph.nodes[2].nodeValue = '';
+    await lens.run();
+    await lens.move();
+    assert.equal(lens.picked(), warning);
+    assert.equal(lens.shadow().querySelector('.peek').textContent, warning);
+    assert.match(lens.shadow().querySelector('.cue').textContent, /possible caveat/);
+  }
   for (const quantity of ['24', '٢٤', '२४', '２４']) {
     const lens = overlayFixture({extension: true, preferences: {goal: 'evidence'}});
     const detail = 'The tank holds ' + quantity + ' liters.';
