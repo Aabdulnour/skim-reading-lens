@@ -146,16 +146,24 @@ function pinnedText(){
     (i+1)+'. [Paragraph '+(pin.paragraph+1)+']\n'+pin.text
   ).join('\n\n')+'\n\nExact source sentences. Read their original context; highlighting does not verify a claim.\n';
 }
-$('#copy-pins').addEventListener('click',async()=>{
-  if(!pins.length)return;
-  const text=pinnedText();
-  try{
-    if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');
+$('#copy-pins').addEventListener('click', async () => {
+  if (!pins.length) return;
+  // Switching documents replaces the list. Edits change its contents in place.
+  const originalPins = pins;
+  const text = pinnedText();
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
     await navigator.clipboard.writeText(text);
-    toast('Pinned sentences copied with the title and paragraph numbers.');
-  }catch{
-    toast('Clipboard access was unavailable. Choose Download .txt to keep your pins.');
+  } catch {
+    if (pins === originalPins && pins.length) {
+      toast('Clipboard access was unavailable. Choose Download .txt to keep your pins.');
+    }
+    return;
   }
+  if (pins !== originalPins || !pins.length) return;
+  toast(text === pinnedText()
+    ? 'Pinned sentences copied with the title and paragraph numbers.'
+    : 'Copied an earlier version. Copy again to include your latest changes.');
 });
 $('#download-pins').addEventListener('click',()=>{
   if(!pins.length)return;

@@ -130,6 +130,43 @@ test('pinning repeated text keeps each paragraph reference exactly once', () => 
   assert.ok(clipboardText().includes('1. [Paragraph 1]\n' + sentence + '\n\n2. [Paragraph 2]\n' + sentence));
 });
 
+test('Copy pins distinguishes the copied snapshot from pins added before completion', async () => {
+  const {control, document, clipboardText} = setupReader();
+  control('#paste-text').value = 'Bring a map.\n\nPack a lantern.';
+  control('#paste-form').dispatchEvent(new Event('submit'));
+  control('#pin-button').dispatchEvent(new Event('click'));
+  control('#copy-pins').dispatchEvent(new Event('click'));
+  document.querySelectorAll('.paragraph')[1].dispatchEvent(new Event('focus'));
+  control('#pin-button').dispatchEvent(new Event('click'));
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.ok(clipboardText().includes('Bring a map.'));
+  assert.ok(!clipboardText().includes('Pack a lantern.'));
+  assert.match(control('#toast').textContent, /copy again/i);
+
+  control('#copy-pins').dispatchEvent(new Event('click'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(clipboardText().includes('[Paragraph 2]\nPack a lantern.'));
+  assert.match(control('#toast').textContent, /sentences copied/i);
+});
+
+test('a late clipboard failure leaves the new document status intact', async () => {
+  const {control} = setupReader({
+    navigator: {clipboard: {async writeText() { throw new Error('Denied'); }}}
+  });
+  control('#pin-button').dispatchEvent(new Event('click'));
+  control('#copy-pins').dispatchEvent(new Event('click'));
+  control('#paste-text').value = 'A new trail guide.';
+  control('#paste-form').dispatchEvent(new Event('submit'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(control('#toast').textContent, /your text is ready/i);
+
+  control('#pin-button').dispatchEvent(new Event('click'));
+  control('#copy-pins').dispatchEvent(new Event('click'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(control('#toast').textContent, /download \.txt/i);
+});
+
 test('reselecting a sample keeps pins and reading position until the text changes', () => {
   const {control, document, clipboardText} = setupReader();
   for (const sample of ['answer', 'article']) {
