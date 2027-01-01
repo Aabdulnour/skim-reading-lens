@@ -36,7 +36,7 @@ function popup(options={}) {
   return {...fixture,elements,ready:()=>new Promise(resolve=>setImmediate(resolve))};
 }
 // Exercise the extractor's rendered-text traversal, including inline whitespace.
-function extractFixture({selected = false, latest = false, emptyReply = false, editable = false, long = false, table = false, descriptionList = false, openDetails = false, emptyArticle = false} = {}) {
+function extractFixture({selected = false, latest = false, emptyReply = false, editable = false, long = false, lineBreaks = false, table = false, descriptionList = false, openDetails = false, emptyArticle = false} = {}) {
   class Element {
     constructor(tag, parent = null, excluded = false){this.tagName = tag;this.parentElement = parent;this.excluded = excluded;this.nodes = [];this.nodeType = 1;}
     closest(selector){
@@ -52,6 +52,13 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
   const left=text(long?'x'.repeat(25000):'Keep',first), space=text(' ',paragraph), right=text('the space.',last);
   paragraph.nodes = [left,space,text('SECRET',hidden),right,text('PASSWORD',field)];
   article.nodes = paragraph.nodes;
+  if (lineBreaks) {
+    article.nodes = [
+      text('North gate', paragraph), new Element('BR', paragraph),
+      first, text('Open', first), new Element('BR', paragraph, true), text(' daily', paragraph),
+      new Element('BR', paragraph), new Element('BR', paragraph), text('South gate', last)
+    ];
+  }
   if (table) {
     const grid = new Element('TABLE', article);
     const header = new Element('TR', grid);
@@ -102,10 +109,22 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
   // The root for a single text-node selection is its parent.
   first.nodes=[left];
   const result=vm.runInNewContext(fs.readFileSync(path.join(root,'extract.js'),'utf8'),{
-    Element, Node:{ELEMENT_NODE:1},NodeFilter:{SHOW_TEXT:4},
+    Element, Node:{ELEMENT_NODE:1},NodeFilter:{SHOW_TEXT:4,SHOW_ELEMENT:1},
     getComputedStyle(){return {display:'block',visibility:'visible',opacity:'1'};},
     window:{getSelection(){return selected ? {isCollapsed:false,rangeCount:1,anchorNode:left,focusNode:left,getRangeAt(){return range;}} : {isCollapsed:true};}},
-    document:{title:'Test article',createTreeWalker(root){let i=0;return {nextNode(){return root.nodes[i++] || null;}};},querySelectorAll(selector){if(selector.includes('data-message')) return replies;if(selector.includes('article'))return articles;return [paragraph];}}
+    document: {
+      title: 'Test article',
+      createTreeWalker(root, mask) {
+        const nodes = root.nodes.filter(node => mask & (1 << (node.nodeType - 1)));
+        let i = 0;
+        return {nextNode() { return nodes[i++] || null; }};
+      },
+      querySelectorAll(selector) {
+        if (selector.includes('data-message')) return replies;
+        if (selector.includes('article')) return articles;
+        return [paragraph];
+      }
+    }
   });
   return result;
 }
@@ -118,6 +137,7 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
   assert.equal(afterPlaceholder.kind, 'article');
   assert.equal(extractFixture({selected:true}).text,'Keep');
   assert.equal(extractFixture({latest:true}).text,'Latest assistant answer.');
+  assert.equal(extractFixture({lineBreaks:true}).text, 'North gate\nOpen daily\n\nSouth gate');
   assert.equal(extractFixture({table:true}).text, 'Plan Price\n\nBasic $15');
   assert.equal(extractFixture({descriptionList:true}).text, 'Fee\n\n$15\n\nDuration\n\nTwo hours');
   assert.equal(extractFixture({openDetails:true}).text, 'When do we leave?\n\nMeet at noon.\n\nBring water.');
@@ -127,7 +147,7 @@ function extractFixture({selected = false, latest = false, emptyReply = false, e
   assert.equal(extractFixture({selected:true, latest:true, emptyReply:true}).text, 'Keep');
   assert.match(extractFixture({selected:true,editable:true}).error,/editable/);
   assert.equal(extractFixture({long:true}).text.length,24000);
-  console.log('PASS extraction: inline whitespace, tables, description lists, open details, hidden/input exclusion, selection, assistant precedence, editable rejection, size cap');
+  console.log('PASS extraction: inline whitespace, line breaks, tables, description lists, open details, hidden/input exclusion, selection, assistant precedence, editable rejection, size cap');
 
   const good=popup();await good.ready();
   assert.equal(good.calls.scripts.every(call=>!call.files),true,'opening popup does not read page text');

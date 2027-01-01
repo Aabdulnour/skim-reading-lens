@@ -17,13 +17,20 @@
     return visible;
   }
   function textOf(root, selectedRange) {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
     const parts = [];
     let node, length = 0, lastBlock = null;
     while (budget > 0 && length < LIMIT && (node = walker.nextNode())) {
+      const isBreak = node.tagName === 'BR';
+      if (node.nodeType === Node.ELEMENT_NODE && !isBreak) continue;
       budget--;
       const parent = node.parentElement;
-      if (!readable(parent) || (selectedRange && !selectedRange.intersectsNode(node))) continue;
+      if (!readable(isBreak ? node : parent) || (selectedRange && !selectedRange.intersectsNode(node))) continue;
+      if (isBreak) {
+        parts.push('\n');
+        length++;
+        continue;
+      }
       const start = selectedRange && node === selectedRange.startContainer ? selectedRange.startOffset : 0;
       const end = selectedRange && node === selectedRange.endContainer ? selectedRange.endOffset : node.nodeValue.length;
       const value = node.nodeValue.slice(start, end);
