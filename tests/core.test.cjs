@@ -120,3 +120,16 @@ test('numbered list items keep separate paragraph references across digit script
     assert.deepEqual(result.paragraphs.map(p => p.text), items);
   }
 });
+
+test('multiword cues tolerate varying spaces without changing source offsets', () => {
+  for (const [goal, expected] of [
+    ['caveat', 'Access works only\u00a0if approval arrives.'],
+    ['caveat', 'There is no  guarantee of delivery.'],
+    ['action', 'The next\tstep is a review.']
+  ]) {
+    const text = 'The team meets in the library every Monday. ' + expected;
+    const {pick} = analyze(text, goal).paragraphs[0];
+    assert.equal(pick.text, expected);
+    assert.equal(text.slice(pick.start, pick.end), expected);
+  }
+});

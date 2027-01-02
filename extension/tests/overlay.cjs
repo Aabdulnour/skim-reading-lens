@@ -95,6 +95,21 @@ async function testOverlay(){
     assert.equal(lens.shadow().querySelector('.peek').textContent, warning);
     assert.match(lens.shadow().querySelector('.cue').textContent, /possible caveat/);
   }
+  for (const [goal, expected] of [
+    ['caveat', 'Access works only\u00a0if approval arrives.'],
+    ['action', 'The next  step is a review.'],
+    ['action', 'You need\tto bring a ticket.'],
+    ['evidence', 'According\u202fto the report, attendance rose.']
+  ]) {
+    const lens = overlayFixture({extension: true, preferences: {goal}});
+    lens.paragraph.nodes[0].nodeValue = 'The team meets in the library every Monday. ';
+    lens.paragraph.nodes[1].nodeValue = expected;
+    lens.paragraph.nodes[2].nodeValue = '';
+    await lens.run();
+    await lens.move();
+    assert.equal(lens.picked(), expected);
+    assert.equal(lens.shadow().querySelector('.peek').textContent, expected);
+  }
   for (const quantity of ['24', '٢٤', '२४', '２４']) {
     const lens = overlayFixture({extension: true, preferences: {goal: 'evidence'}});
     const detail = 'The tank holds ' + quantity + ' liters.';
